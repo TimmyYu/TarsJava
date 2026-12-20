@@ -111,7 +111,8 @@ public class Tars2JavaMojo extends AbstractMojo {
         CommonTokenStream ts = ((TarsRoot) ast.getAncestor(TarsParser.TARS_ROOT)).getTokenStream();
         Token t = ts.get(ast.getTokenStartIndex() - 1);
         if (t != null && t.getChannel() == Token.HIDDEN_CHANNEL) {
-            return prefix + t.getText().replaceAll("\n\\s*\\*", "\n" + prefix + " *");
+            String doc = JavaSourceEscaper.documentation(t.getText());
+            return doc.isEmpty() ? "" : prefix + doc.replaceAll("\n\\s*\\*", "\n" + prefix + " *");
         } else {
             return "";
         }
@@ -185,7 +186,7 @@ public class Tars2JavaMojo extends AbstractMojo {
         out.println("public interface " + constClass + " {");
         for (TarsConst cn : constList) {
             out.println(getDoc(cn, "\t"));
-            out.println("\tpublic static final " + type(cn.constType(), null) + " " + cn.constName() + " = " + cn.constValue() + ";");
+            out.println("\tpublic static final " + type(cn.constType(), null) + " " + cn.constName() + " = " + JavaSourceEscaper.literal(cn.constValue()) + ";");
         }
         out.println("}");
         out.close();
@@ -268,7 +269,7 @@ public class Tars2JavaMojo extends AbstractMojo {
         // 定义成员变量
         for (TarsStructMember m : struct.memberList()) {
             out.println("\t@TarsStructProperty(order = " + m.tag() + ", isRequire = " + m.isRequire() + ")");
-            String defaultValue = (m.defaultValue() == null ? typeInit(m.memberType(), nsMap, false) : m.defaultValue());
+            String defaultValue = (m.defaultValue() == null ? typeInit(m.memberType(), nsMap, false) : JavaSourceEscaper.literal(m.defaultValue()));
             if (m.memberType().isPrimitive()) {
                 TarsPrimitiveType primitiveType = m.memberType().asPrimitive();
                 if (primitiveType.primitiveType().equals(PrimitiveType.LONG)) {
@@ -507,7 +508,7 @@ public class Tars2JavaMojo extends AbstractMojo {
                     break;
             }
         }
-        return m.defaultValue() + typeSuffix;
+        return JavaSourceEscaper.literal(m.defaultValue()) + typeSuffix;
     }
 
     private void genCacheVar(String memberName, boolean hasDeclare, TarsType type,
